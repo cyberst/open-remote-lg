@@ -42,6 +42,8 @@ To work, the app keeps a small amount of information **only on your device**:
 - the TVs you have connected to (name, model, IP address and network MAC address, used to
   reconnect and to switch the TV on);
 - the pairing key your TV issues when you accept the connection (kept in the iOS Keychain);
+- the last-used TV's connection details and recent command status, shared locally with the
+  Home Screen widget. The widget's copy of the pairing key is kept in the shared iOS Keychain;
 - your settings (for example the preferred remote layout);
 - a usage counter capped at three days, along with dates and the app version used to
   schedule optional review reminders.

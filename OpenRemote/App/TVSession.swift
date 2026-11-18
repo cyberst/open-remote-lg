@@ -1,5 +1,6 @@
 import SwiftUI
 import LGKit
+import WidgetKit
 
 /// App-wide state: saved TVs, the active TV connection, and its connection state.
 /// Feature views read it with `@Environment(TVSession.self) private var session`
@@ -10,6 +11,7 @@ final class TVSession {
     let store: DeviceStoring
     let keys: ClientKeyStoring
     let discovery: TVDiscovering
+    private let widgetStore: WidgetRemoteStore?
 
     var devices: [TVDevice]
     /// The TV the remote is pointed at. Set immediately when a connection starts so controls can show right away.
@@ -40,8 +42,9 @@ final class TVSession {
     /// Debug diagnostics sink (set by `-wakeLog`).
     @ObservationIgnored var diagnostics: (@Sendable (String) -> Void)?
 
-    init(store: DeviceStoring, keys: ClientKeyStoring, discovery: TVDiscovering) {
+    init(store: DeviceStoring, keys: ClientKeyStoring, discovery: TVDiscovering, widgetStore: WidgetRemoteStore? = nil) {
         self.store = store; self.keys = keys; self.discovery = discovery
+        self.widgetStore = widgetStore
         let saved = store.loadDevices()
         self.devices = saved.filter { !$0.isDemo && $0.id != TVDevice.demo.id }
         // Older builds persisted the demo selection. Remove it on upgrade in every configuration.
@@ -51,10 +54,12 @@ final class TVSession {
             store.setLastUsedDeviceID(nil)
         }
         self.hasSetup = lastUsedDevice != nil
+        syncWidget()
     }
 
     static func live() -> TVSession {
-        TVSession(store: FileDeviceStore(), keys: KeychainKeyStore(), discovery: TVDiscovery())
+        TVSession(store: FileDeviceStore(), keys: KeychainKeyStore(), discovery: TVDiscovery(),
+                  widgetStore: WidgetRemoteStore.live())
     }
 
     static func preview(connected: Bool = true) -> TVSession {
@@ -148,6 +153,7 @@ final class TVSession {
             for await s in client.observeState() {
                 guard let self, self.generation == gen else { break }
                 self.state = s
+                if case .pairing = s { self.syncWidget() }
             }
         }
         do {
@@ -163,12 +169,15 @@ final class TVSession {
             isConnecting = false
             appearsOff = false
             if state != .connected { state = .connected }
+            updatePowerProtection(for: device.id) { $0.connected(at: .now) }
             var d = await client.refreshedDevice()
+            guard gen == generation else { return }
             d.lastConnected = .now
             remember(d)
             Haptics.success()
         } catch {
             guard gen == generation else { return }
+            syncWidget()
             isConnecting = false
             appearsOff = error is UnreachableTV
             if state.isConnected || state == .connecting { state = .failed(error.localizedDescription) }
@@ -230,8 +239,17 @@ final class TVSession {
     func powerOn() async {
         guard let device = current, !isWaking else { return }
         if device.isDemo { await connect(to: device); return }
+        let requested = Date()
+        guard updatePowerProtection(for: device.id, { power in
+            guard !power.isWaking(at: requested), !power.isTurningOff(at: requested) else { return false }
+            power.startWake(at: requested)
+            return true
+        }) == true else { return }
         isWaking = true
-        defer { isWaking = false }
+        defer {
+            isWaking = false
+            if !isConnected { updatePowerProtection(for: device.id) { $0.cancelWake(startedAt: requested) } }
+        }
         lastError = nil
         if device.macAddresses.isEmpty {
             lastError = "Turn the TV on with its own remote once while Open Remote is connected, so the app can learn how to wake it."
@@ -271,31 +289,46 @@ final class TVSession {
         send { try await $0.powerOff() }
     }
 
-    /// When the app last turned the TV on (see `pressPower()`).
-    @ObservationIgnored private var poweredOnAt: ContinuousClock.Instant?
-    @ObservationIgnored private var powerOffArmedUntil: ContinuousClock.Instant?
+    @ObservationIgnored private var localPowerProtection: [String: RemotePowerProtection] = [:]
 
-    enum PowerPress { case turningOn, alreadyTurningOn, confirmOff, turnedOff }
+    enum PowerPress { case turningOn, alreadyTurningOn, confirmOff, turnedOff, waiting }
 
     /// The remote's power key. Waking a TV takes a while (≈20 s on a 2019 set) with no visible change, so people press again: presses while
     /// waking are ignored, and for 15 s after the app turned the TV on a single press only arms "press again to turn off".
     func pressPower() -> PowerPress {
-        let now = ContinuousClock.now
+        guard let device = current else { return .waiting }
+        let now = Date()
         if isWaking { return .alreadyTurningOn }
         guard isConnected else {
-            Task {
-                await powerOn()
-                if isConnected { poweredOnAt = .now }
-            }
+            let power = widgetPowerSelection(for: device.id).map { $0.store.state(for: $0.selection).power }
+                ?? localPowerProtection[device.id, default: .init()]
+            if power.isWaking(at: now) { return .alreadyTurningOn }
+            if power.isTurningOff(at: now) { return .waiting }
+            Task { await powerOn() }
             return .turningOn
         }
-        if let on = poweredOnAt, now - on < .seconds(15), !(powerOffArmedUntil.map { now < $0 } ?? false) {
-            powerOffArmedUntil = now + .seconds(4)
-            return .confirmOff
+        switch updatePowerProtection(for: device.id, { $0.requestOff(at: now) }) {
+        case .confirm: return .confirmOff
+        case .send:
+            powerOff()
+            return .turnedOff
+        case .wait, nil: return .waiting
         }
-        powerOffArmedUntil = nil; poweredOnAt = nil
-        powerOff()
-        return .turnedOff
+    }
+
+    private func widgetPowerSelection(for id: String) -> (store: WidgetRemoteStore, selection: WidgetSelection)? {
+        guard let widgetStore, let selection = widgetStore.selection(), selection.target.id == id else { return nil }
+        return (widgetStore, selection)
+    }
+
+    @discardableResult
+    private func updatePowerProtection<Result>(
+        for id: String, _ update: (inout RemotePowerProtection) -> Result
+    ) -> Result? {
+        if let (store, selection) = widgetPowerSelection(for: id) {
+            return store.update(for: selection) { update(&$0.power) }
+        }
+        return update(&localPowerProtection[id, default: .init()])
     }
 
     // MARK: - Saved TVs
@@ -307,6 +340,7 @@ final class TVSession {
         if current?.id == device.id { current = device }
         if let i = devices.firstIndex(where: { $0.id == device.id }) { devices[i] = device } else { devices.append(device) }
         store.saveDevices(devices)
+        syncWidget()
     }
 
     func rename(_ device: TVDevice, to name: String) {
@@ -315,6 +349,7 @@ final class TVSession {
         devices[i].name = trimmed
         store.saveDevices(devices)
         if current?.id == device.id { current?.name = trimmed }
+        syncWidget()
     }
 
     func forget(_ device: TVDevice) async {
@@ -326,6 +361,8 @@ final class TVSession {
             store.setLastUsedDeviceID(devices.first?.id)
             hasSetup = !devices.isEmpty
         }
+        localPowerProtection[device.id] = nil
+        syncWidget()
     }
 
     /// Clears every saved TV and pairing key (`-resetOnboarding`).
@@ -336,6 +373,16 @@ final class TVSession {
         store.setLastUsedDeviceID(nil)
         hasSetup = false
         current = nil
+        localPowerProtection.removeAll()
+        syncWidget()
+    }
+
+    private func syncWidget() {
+        guard let widgetStore else { return }
+        let device = lastUsedDevice
+        if widgetStore.publish(device, key: device.flatMap({ keys.clientKey(for: $0.id) })) {
+            WidgetCenter.shared.reloadTimelines(ofKind: RemoteWidget.kind)
+        }
     }
 
     // MARK: - Discovery
@@ -376,6 +423,7 @@ final class TVSession {
         guard updated != saved else { return }
         devices[i] = updated
         store.saveDevices(devices)
+        syncWidget()
         if current?.id == saved.id {
             current = updated
             if saved.host != updated.host, !isConnected, !isConnecting { reconnect() }

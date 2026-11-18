@@ -56,7 +56,7 @@ final class RemoteController {
         case .channelDown: session.send { try await $0.channelDown() }
         case .power:
             switch session.pressPower() {
-            case .turningOn, .turnedOff: break  // the remote tab shows a "Turning on…" banner while waking
+            case .turningOn, .turnedOff, .waiting: break
             case .alreadyTurningOn: showToast(String(localized: "Still turning on. Give the TV a moment."))
             case .confirmOff: showToast(String(localized: "The TV just turned on. Press power again to turn it off."))
             }

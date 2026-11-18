@@ -123,13 +123,19 @@ public protocol SecretBackend: Sendable {
 /// The system Keychain: generic passwords readable after first unlock (so reconnects work
 /// from the background), never synced to iCloud.
 public struct SystemKeychain: SecretBackend {
-    public init() {}
+    private let accessGroup: String?
+
+    public init(accessGroup: String? = nil) {
+        self.accessGroup = accessGroup
+    }
 
     private func query(_ service: String, _ account: String) -> [String: Any] {
-        [kSecClass as String: kSecClassGenericPassword,
-         kSecAttrService as String: service,
-         kSecAttrAccount as String: account,
-         kSecUseDataProtectionKeychain as String: true]
+        var query: [String: Any] = [kSecClass as String: kSecClassGenericPassword,
+                                   kSecAttrService as String: service,
+                                   kSecAttrAccount as String: account,
+                                   kSecUseDataProtectionKeychain as String: true]
+        if let accessGroup { query[kSecAttrAccessGroup as String] = accessGroup }
+        return query
     }
 
     public func read(service: String, account: String) -> String? {

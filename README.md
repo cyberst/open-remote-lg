@@ -13,6 +13,7 @@ No ads. No accounts. No analytics. No tracking. TV control stays on your home ne
 
 - **Your remote** — pick the LG remote that looks like yours from 14 illustrated layouts and
   press its keys on screen
+- **Home Screen widget** — use power, volume, navigation, Home and Back for your last-used paired TV
 - **Touchpad** — move the TV pointer, tap to click, two-finger scroll
 - **Phone pointing** — point and move your phone to steer the cursor
 - **Keyboard** — type into the TV with your iPhone/iPad keyboard
@@ -73,6 +74,15 @@ App ID, enable Multicast Networking in Xcode's **Signing & Capabilities** tab (o
 Certificates, Identifiers & Profiles), then let automatic signing refresh the profile.
 See [Apple's provisioning guide](https://developer.apple.com/help/account/reference/provisioning-with-managed-capabilities).
 Simulator builds with signing disabled do not require this approval.
+
+For signed builds, register the `$(BUNDLE_ID_PREFIX).openremoteforlg.widget` extension App ID
+and assign the App Group `group.$(BUNDLE_ID_PREFIX).openremoteforlg.widget` to both App IDs.
+Enable Multicast Networking for the extension's broadcast wake packets too. Both provisioning
+profiles must include their target's entitlements. To use a pre-existing group, override
+`WIDGET_APP_GROUP` in `Config/Signing.local.xcconfig`.
+
+On iPhone or iPad, pair a TV in the app, then add the **TV Remote** widget from the Home Screen
+widget gallery. Tap the TV name to open the app for setup or connection help.
 
 | Tool | What it does |
 |---|---|

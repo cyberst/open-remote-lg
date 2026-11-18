@@ -26,6 +26,11 @@ struct OpenRemoteApp: App {
                 #endif
             }
             .environment(session)
+            .onOpenURL { url in
+                guard url == RemoteWidget.appURL else { return }
+                UserDefaults.standard.set(RemoteMode.remote.rawValue, forKey: PrefKey.lastMode)
+                session.resume()
+            }
         }
         .onChange(of: scenePhase) { _, phase in
             switch phase {

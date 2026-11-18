@@ -32,13 +32,22 @@ public final class LGTVClient: TVControlling, @unchecked Sendable {
         self.init(device: device, keyStore: keyStore, factory: URLSessionTransportFactory(), timing: SSAPTiming(), log: log)
     }
 
+    /// Short-lived session for remote controls outside the app. It only uses a pre-existing pairing.
+    public static func pairedRemote(device: TVDevice, clientKey: String) -> LGTVClient {
+        let keys = InMemoryKeyStore()
+        keys.setClientKey(clientKey, for: device.id)
+        return LGTVClient(device: device, keyStore: keys, factory: URLSessionTransportFactory(),
+                          timing: SSAPTiming(connectTimeout: 1.6, requestTimeout: 1.5, preferredHeadStart: 0.35),
+                          prewarmPointer: false, pairedOnly: true)
+    }
+
     init(device: TVDevice, keyStore: ClientKeyStoring, factory: WebSocketTransportFactory, timing: SSAPTiming,
-         log: (@Sendable (String) -> Void)? = nil, prewarmPointer: Bool = true) {
+         log: (@Sendable (String) -> Void)? = nil, prewarmPointer: Bool = true, pairedOnly: Bool = false) {
         self.device = device
         self.keyStore = keyStore
         let pointerRef = WeakRef<PointerChannel>()
         let engine = SSAPEngine(host: device.host, deviceID: device.id, secure: device.useSecureSocket, keyStore: keyStore,
-                                factory: factory, timing: timing, stateOut: stateOut, log: log,
+                                factory: factory, timing: timing, stateOut: stateOut, pairedOnly: pairedOnly, log: log,
                                 onConnected: {
                                     // Pointer URLs die with the old session. Re-open right away so the first button
                                     // press doesn't pay for the handshake (wss TLS on TVs can take ~0.5 s).
@@ -47,14 +56,15 @@ public final class LGTVClient: TVControlling, @unchecked Sendable {
                                     if prewarmPointer { Task { await pointer.prewarm() } }
                                 })
         self.engine = engine
-        self.pointer = PointerChannel(factory: factory, connectTimeout: timing.connectTimeout, log: log) {
+        self.pointer = PointerChannel(factory: factory, connectTimeout: timing.connectTimeout,
+                                      retryFailedSends: !pairedOnly, log: log) {
             try await engine.pointerSocketURL()
         }
         pointerRef.value = pointer
         resources = TVResourceLoader(host: device.host)
         let me = WeakRef<LGTVClient>()
         sleepTimer = AppSleepTimer(
-            key: device.id,
+            key: pairedOnly ? nil : device.id,
             warn: { try? await me.value?.showToast("Sleep timer: the TV turns off in 1 minute.") },
             fire: { try? await me.value?.powerOff() })
         me.value = self

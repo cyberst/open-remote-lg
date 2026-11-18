@@ -9,6 +9,7 @@ actor PointerChannel {
     private let urlProvider: URLProvider
     private let connectTimeout: TimeInterval
     private let minMoveInterval: TimeInterval
+    private let retryFailedSends: Bool
     private let log: (@Sendable (String) -> Void)?
 
     private var socket: WebSocketTransport?
@@ -20,9 +21,10 @@ actor PointerChannel {
     private var lastMove = Date.distantPast
 
     init(factory: WebSocketTransportFactory, connectTimeout: TimeInterval, minMoveInterval: TimeInterval = 1.0 / 60,
+         retryFailedSends: Bool = true,
          log: (@Sendable (String) -> Void)? = nil, urlProvider: @escaping URLProvider) {
         self.factory = factory; self.urlProvider = urlProvider; self.connectTimeout = connectTimeout
-        self.minMoveInterval = minMoveInterval; self.log = log
+        self.minMoveInterval = minMoveInterval; self.retryFailedSends = retryFailedSends; self.log = log
     }
 
     // MARK: Frames
@@ -101,15 +103,17 @@ actor PointerChannel {
             try await sock.send(frame)
         } catch {
             // Stale socket (TV dropped it, app was suspended…): reopen once and retry.
-            log?("pointer send failed (\(error)); reopening")
             if socket === sock { socket = nil }
             sock.close()
+            guard retryFailedSends else { throw error }
+            log?("pointer send failed (\(error)); reopening")
             let fresh = try await ensureOpen()
             try await fresh.send(frame)
         }
     }
 
     private func ensureOpen() async throws -> WebSocketTransport {
+        try Task.checkCancellation()
         if let socket { return socket }
         if let opening { return try await opening.value }
         let myEpoch = epoch
@@ -140,6 +144,7 @@ actor PointerChannel {
             try await s.open(timeout: connectTimeout)
             return s
         } catch {
+            try Task.checkCancellation()
             // Some firmware returns a ws:3000 path while only wss:3001 is reachable (or vice versa).
             guard let alt = Self.alternateURL(url) else { throw error }
             log?("pointer socket failed (\(error)); trying \(alt.scheme ?? "?"):\(alt.port ?? 0)")

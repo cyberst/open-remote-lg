@@ -31,6 +31,7 @@ actor SSAPEngine {
     private let keyStore: ClientKeyStoring
     private let factory: WebSocketTransportFactory
     private let timing: SSAPTiming
+    private let pairedOnly: Bool
     let stateOut: Broadcaster<ConnectionState>
     private let log: (@Sendable (String) -> Void)?
 
@@ -81,9 +82,11 @@ actor SSAPEngine {
 
     init(host: String, deviceID: String, secure: Bool?, keyStore: ClientKeyStoring,
          factory: WebSocketTransportFactory, timing: SSAPTiming, stateOut: Broadcaster<ConnectionState>,
+         pairedOnly: Bool = false,
          log: (@Sendable (String) -> Void)? = nil, onConnected: (@Sendable () async -> Void)? = nil) {
         self.host = host; self.deviceID = deviceID; self.securePreference = secure; self.keyStore = keyStore
         self.factory = factory; self.timing = timing; self.stateOut = stateOut; self.log = log; self.onConnected = onConnected
+        self.pairedOnly = pairedOnly
     }
 
     var currentState: ConnectionState { state }
@@ -94,6 +97,7 @@ actor SSAPEngine {
     // MARK: - Public lifecycle
 
     func connect(preferPIN: Bool) async throws {
+        try Task.checkCancellation()
         wantsConnection = true
         // Already up: verify with a quick ping. After iOS suspends the app the socket often looks open but is
         // dead; this turns "connect() on foreground" into a fast, reliable resume.
@@ -275,8 +279,16 @@ actor SSAPEngine {
     }
 
     private func beginRegistration(preferPIN: Bool, continuation: CheckedContinuation<Void, Error>) async {
+        guard wantsConnection, socket != nil else {
+            continuation.resume(throwing: LGError.notConnected)
+            return
+        }
         if let old = registration?.continuation { old.resume(throwing: LGError.network("Superseded")) }
         let key = keyStore.clientKey(for: deviceID)
+        if pairedOnly && key == nil {
+            continuation.resume(throwing: LGError.pairingRejected)
+            return
+        }
         let id = nextID("register")
         registration = Registration(id: id, sentKey: key != nil, preferPIN: preferPIN, continuation: continuation)
         armRegistrationTimeout(timing.requestTimeout)
@@ -319,6 +331,10 @@ actor SSAPEngine {
         switch type {
         case "response":
             guard let pairingType = msg["payload"]?["pairingType"]?.stringValue else { return }
+            if pairedOnly {
+                finishRegistration(LGError.pairingRejected)
+                return
+            }
             if r.sentKey {
                 // The TV ignored our key and is asking for pairing: the stored key is no longer valid.
                 log?("stored client key not accepted; pairing again")
@@ -335,7 +351,9 @@ actor SSAPEngine {
             finishRegistration(nil)
         case "error":
             let text = SSAPParsers.errorText(msg)
-            if Self.isDenial(text) {
+            if pairedOnly {
+                finishRegistration(LGError.pairingRejected)
+            } else if Self.isDenial(text) {
                 if r.sentKey { keyStore.setClientKey(nil, for: deviceID) }
                 finishRegistration(LGError.pairingRejected)
             } else if r.sentKey && !r.retriedWithoutKey {
@@ -510,7 +528,10 @@ actor SSAPEngine {
         log?("socket failed: \(error)")
         let wasConnected = state == .connected
         teardownSocket(LGError.network("Connection to the TV was lost."))
-        if wasConnected && wantsConnection { startReconnecting() }
+        if wasConnected && wantsConnection {
+            if pairedOnly { setState(.failed(Self.describe(error))) }
+            else { startReconnecting() }
+        }
     }
 
     private func startReconnecting() {
@@ -564,7 +585,7 @@ actor SSAPEngine {
     /// so a button press right after Wi-Fi comes back still goes through.
     private func waitUntilConnected(timeout: TimeInterval) async throws {
         if isUp { return }
-        guard wantsConnection else { throw LGError.notConnected }
+        guard wantsConnection, !pairedOnly else { throw LGError.notConnected }
         switch state {
         case .pairing, .disconnected: throw LGError.notConnected
         case .failed: startReconnecting()

@@ -11,5 +11,6 @@
 
 DEVELOPMENT_TEAM = 98U358V3HD
 BUNDLE_ID_PREFIX = com.simber
+WIDGET_APP_GROUP = group.$(BUNDLE_ID_PREFIX).openremoteforlg.widget
 
 #include? "Signing.local.xcconfig"

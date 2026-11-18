@@ -75,6 +75,25 @@ final class WebOSClientTests: XCTestCase {
         XCTAssertEqual(keys.clientKey(for: "tv1"), "NEWKEY")
     }
 
+    func testPairedOnlyRegistrationNeverRetriesWithoutAKey() async throws {
+        for rejection in [FakeTV.KeyRejection.prompt, .error] {
+            let tv = FakeTV()
+            tv.keyRejection = rejection
+            let device = TVDevice(id: "tv1", name: "Test TV", host: "tv.test")
+            let keys = InMemoryKeyStore()
+            keys.setClientKey("REVOKED", for: device.id)
+            let client = LGTVClient(device: device, keyStore: keys, factory: tv, timing: .fast,
+                                    prewarmPointer: false, pairedOnly: true)
+            do {
+                try await client.connect()
+                XCTFail("A widget session must stop when pairing is required")
+            } catch LGError.pairingRejected {}
+            XCTAssertEqual(tv.registerMessages().count, 1)
+            XCTAssertEqual(keys.clientKey(for: device.id), "REVOKED")
+            XCTAssertTrue(tv.frames.isEmpty)
+        }
+    }
+
     func testDenyOnTVThrowsPairingRejected() async throws {
         let tv = FakeTV(); tv.pairing = .deny(after: 0.05)
         let client = makeClient(tv)
