@@ -1,4 +1,5 @@
 import SwiftUI
+import StoreKit
 import LGKit
 
 /// Lets nested controls open a main-screen sheet.
@@ -14,8 +15,12 @@ final class SheetRouter {
 struct MainView: View {
     @Environment(TVSession.self) private var session
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.requestReview) private var requestReview
     @AppStorage(PrefKey.lastMode) private var modeRaw = RemoteMode.remote.rawValue
     @State private var router = SheetRouter()
+    @State private var reviewTask: Task<Void, Never>?
+    private let reviewPolicy = ReviewPromptPolicy()
 
     private var mode: Binding<RemoteMode> {
         Binding(get: { RemoteMode(rawValue: modeRaw) ?? .remote }, set: { modeRaw = $0.rawValue })
@@ -46,9 +51,39 @@ struct MainView: View {
         .background { if mode.wrappedValue == .remote { SoftBackground().ignoresSafeArea() } else { Theme.background.ignoresSafeArea() } }
         .errorBanner()
         .environment(router)
-        .sheet(item: $router.sheet) { MainSheetContent(sheet: $0) }
+        .sheet(item: $router.sheet, onDismiss: scheduleReviewIfEligible) { MainSheetContent(sheet: $0) }
         // Casting follows the current TV (stops when the user switches TVs).
         .onChange(of: session.current?.id) { CastController.shared.tvChanged(to: $1) }
+        .onChange(of: session.isConnected, initial: true) { _, connected in
+            if connected { recordReviewUse() }
+            else { reviewTask?.cancel() }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { recordReviewUse() }
+            else { reviewTask?.cancel() }
+        }
+        .onDisappear { reviewTask?.cancel() }
+    }
+
+    private func recordReviewUse() {
+        guard scenePhase == .active, session.isConnected, session.current?.isDemo == false else { return }
+        reviewPolicy.recordUse()
+    }
+
+    /// A dismissed panel is a natural pause; don't interrupt setup, launch, pairing, or a wake attempt.
+    private func scheduleReviewIfEligible() {
+        reviewTask?.cancel()
+        let version = ReviewPromptPolicy.appVersion
+        guard reviewPolicy.isEligible(version: version) else { return }
+        reviewTask = Task { @MainActor in
+            do { try await Task.sleep(for: .seconds(2)) } catch { return }
+            guard !Task.isCancelled, scenePhase == .active, router.sheet == nil,
+                  session.isConnected, session.current?.isDemo == false, !session.isWaking,
+                  session.pairingRequest == nil, session.lastError == nil,
+                  reviewPolicy.isEligible(version: version) else { return }
+            reviewPolicy.recordRequest(version: version)
+            requestReview()
+        }
     }
 
     private var remoteTab: some View {

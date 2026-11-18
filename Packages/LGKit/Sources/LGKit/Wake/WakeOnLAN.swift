@@ -3,9 +3,9 @@ import Darwin
 
 /// Wake-on-LAN for LG TVs. The TV must have "Turn on via Wi‑Fi" / "Mobile TV On" enabled.
 ///
-/// Broadcast destinations need the multicast entitlement on iOS 14+; until we have it those sends fail and only
-/// the unicast packet (to the TV's last known address, which works while the router still has its ARP entry)
-/// gets out. Nothing here throws: failures are simply "not sent".
+/// Broadcast destinations need the multicast entitlement on iOS 14+, enabled by the OpenRemote app target.
+/// Hosts without it can still send the unicast packet to the TV's last known address while the router has its
+/// ARP entry. Nothing here throws: failures are simply "not sent".
 public enum WakeOnLAN {
     /// Diagnostics hook (the app sets it in debug builds). Called with one line per send attempt.
     nonisolated(unsafe) public static var log: (@Sendable (String) -> Void)?

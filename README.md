@@ -66,6 +66,14 @@ BUNDLE_ID_PREFIX = com.yourname
 There's no need to edit the Xcode project; see `Config/Signing.xcconfig`. The app target uses a file-system–synchronized folder: any file added under `OpenRemote/` is
 compiled automatically.
 
+The app target includes the **Multicast Networking** entitlement for SSDP discovery and
+broadcast Wake-on-LAN. Device and distribution builds require an Apple Developer team
+approved for this capability and a provisioning profile that includes it. For your app's
+App ID, enable Multicast Networking in Xcode's **Signing & Capabilities** tab (or in
+Certificates, Identifiers & Profiles), then let automatic signing refresh the profile.
+See [Apple's provisioning guide](https://developer.apple.com/help/account/reference/provisioning-with-managed-capabilities).
+Simulator builds with signing disabled do not require this approval.
+
 | Tool | What it does |
 |---|---|
 | `python3 -I tools/tv.py <ssap-uri> [json]` | Sends one SSAP request to a test TV from the shell |

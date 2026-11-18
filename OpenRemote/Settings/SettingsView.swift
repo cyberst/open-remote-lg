@@ -13,8 +13,8 @@ struct SettingsView: View {
     /// The TV's picture is off (from the TV's power state, or our own last Screen Off / Screen On).
     @State private var screenIsOff = false
 
-    /// Placeholder until the public repository URL is final.
-    static let sourceURL = URL(string: "https://github.com/")!  // TODO(Release): real repository URL
+    static let sourceURL = URL(string: "https://github.com/cyberst/open-remote-lg")!
+    static let reviewURL = URL(string: "https://apps.apple.com/app/id6832146804?action=write-review")!
 
     private var version: String {
         let info = Bundle.main.infoDictionary
@@ -74,6 +74,10 @@ struct SettingsView: View {
 
             Section {
                 LabeledContent("Version", value: version)
+                Link(destination: Self.reviewURL) {
+                    LabeledContent("Rate Us") { Image(systemName: "star") }
+                }
+                .foregroundStyle(.primary)
                 Link(destination: Self.sourceURL) {
                     LabeledContent("Source Code") { Image(systemName: "arrow.up.right.square") }
                 }
@@ -165,7 +169,7 @@ struct PrivacyView: View {
         List {
             Section {
                 Label {
-                    Text("No accounts, ads, analytics or tracking. Open Remote only talks to your TV, on your own network.")
+                    Text("No accounts, ads, analytics or tracking. TV control stays on your own network.")
                 } icon: {
                     Image(systemName: "hand.raised.fill").foregroundStyle(Theme.accent)
                 }
@@ -202,6 +206,11 @@ struct PrivacyView: View {
                 }
             } header: {
                 Text("Casting")
+            }
+            Section {
+                Text("Review reminders are scheduled entirely on this device. No usage information is sent to us. Apple handles any rating or review you choose to submit.")
+            } header: {
+                Text("App Store Reviews")
             }
         }
         .font(.subheadline)

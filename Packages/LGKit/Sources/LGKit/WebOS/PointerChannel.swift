@@ -142,7 +142,7 @@ actor PointerChannel {
         } catch {
             // Some firmware returns a ws:3000 path while only wss:3001 is reachable (or vice versa).
             guard let alt = Self.alternateURL(url) else { throw error }
-            log?("pointer socket \(url) failed (\(error)); trying \(alt)")
+            log?("pointer socket failed (\(error)); trying \(alt.scheme ?? "?"):\(alt.port ?? 0)")
             let s = factory.makeTransport(url: alt)
             try await s.open(timeout: connectTimeout)
             return s

@@ -1,9 +1,9 @@
 import Foundation
 
-/// Finds LG webOS TVs on the local network without the multicast entitlement:
+/// Finds LG webOS TVs on the local network using complementary discovery paths:
 ///  1. Bonjour (`_airplay._tcp`, `_hap._tcp`) — 2019+ TVs, usually < 0.5 s.
 ///  2. Unicast subnet sweep of TCP 3000/3001 — any webOS TV, ~1.6 s for a /24.
-///  3. Multicast SSDP — all webOS TVs; silently skipped where iOS denies multicast (no entitlement).
+///  3. Multicast SSDP — all webOS TVs; requires the host app's multicast entitlement on iOS.
 /// Every candidate is then identified with a *unicast* SSDP query (no entitlement needed), so a TV gets the same
 /// id — its UPnP UUID — whichever path found it.
 public final class TVDiscovery: TVDiscovering, @unchecked Sendable {

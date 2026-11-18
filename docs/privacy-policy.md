@@ -1,6 +1,6 @@
 # Privacy Policy — Open Remote for LG TV
 
-_Last updated: 11 November 2026_
+_Last updated: 18 November 2026_
 
 Open Remote for LG TV ("Open Remote", "the app") is a free, open-source remote control for
 LG webOS smart TVs, made by independent contributors. This policy explains what the app
@@ -42,12 +42,22 @@ To work, the app keeps a small amount of information **only on your device**:
 - the TVs you have connected to (name, model, IP address and network MAC address, used to
   reconnect and to switch the TV on);
 - the pairing key your TV issues when you accept the connection (kept in the iOS Keychain);
-- your settings (for example the preferred remote layout).
+- your settings (for example the preferred remote layout);
+- a usage counter capped at three days, along with dates and the app version used to
+  schedule optional review reminders.
 
 This information never leaves your device except as needed to talk to your own TV. You can
 remove a TV in the app's TV list, which deletes its pairing key. Deleting the app removes
 its saved TVs and settings. Your device's own encrypted backups may include this data, as
 with any app.
+
+## App Store ratings and reviews
+
+Review reminder data stays on your device. The app uses Apple's StoreKit framework to
+request an optional rating prompt. You can also open the App Store from the app's settings
+to leave a rating or review. Apple handles anything you submit under
+[Apple's Privacy Policy](https://www.apple.com/legal/privacy/). Reviews you post may appear
+publicly on the App Store.
 
 ## Permissions
 
