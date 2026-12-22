@@ -1,6 +1,6 @@
 # Privacy Policy — Open Remote for LG TV
 
-_Last updated: 18 November 2026_
+_Last updated: 18 December 2026_
 
 Open Remote for LG TV ("Open Remote", "the app") is a free, open-source remote control for
 LG webOS smart TVs, made by independent contributors. This policy explains what the app

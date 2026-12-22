@@ -95,7 +95,12 @@ public final class MockTV: TVControlling, @unchecked Sendable {
         TVApp(id: "com.webos.app.photovideo", title: "Photo & Video"), TVApp(id: "com.palm.app.settings", title: "Settings"),
     ]
     public func apps() async throws -> [TVApp] { Self.demoApps }
-    public func launchApp(id: String, params: JSON?) async throws { record("launch \(id)"); setForeground(id) }
+    public private(set) var lastLaunchParams: JSON?
+    public func launchApp(id: String, params: JSON?) async throws {
+        lock.withLock { lastLaunchParams = params }
+        record("launch \(id)")
+        setForeground(id)
+    }
     public func foregroundAppID() async throws -> String? { lock.withLock { foreground } }
     public func observeForegroundApp() -> AsyncStream<String> { stream(lock.withLock { foreground }, \.appConts) }
     public static let demoInputs: [TVInput] = [

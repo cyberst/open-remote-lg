@@ -18,7 +18,7 @@ struct KeyboardView: View {
                     Label(note, systemImage: session.isConnected ? "character.cursor.ibeam" : "wifi.slash")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                        .lineLimit(3)
                         .minimumScaleFactor(0.85)
                         .padding(.horizontal, 4)
                         .transition(.opacity)
@@ -48,6 +48,14 @@ struct KeyboardView: View {
         }
         .onDisappear { sync.flush() }
         .task(id: session.observationKey) {
+            sync.foregroundChanged(to: nil)
+            guard let tv = session.tv else { return }
+            for await id in tv.observeForegroundApp() {
+                guard !Task.isCancelled else { return }
+                sync.foregroundChanged(to: id)
+            }
+        }
+        .task(id: session.observationKey) {
             guard let tv = session.tv else { return }
             await sync.observe(tv)
         }
@@ -56,12 +64,16 @@ struct KeyboardView: View {
     /// Shown only when typing can't land anywhere yet.
     private var note: String? {
         if !session.isConnected { return String(localized: "Not connected to a TV") }
+        if sync.searchesYouTube { return String(localized: "Tap Send to search YouTube on your TV") }
+        if sync.netflixWithoutField {
+            return String(localized: "Netflix hasn’t made a text field available to your phone. Use the remote arrows and OK to select letters on the TV.")
+        }
         if sync.tvFieldActive || session.current?.isDemo == true { return nil }
         return String(localized: "Select a text box on the TV to type into it")
     }
 
     private var field: some View {
-        IMETextField(text: $sync.text, isFocused: $focused, placeholder: String(localized: "Type here"),
+        IMETextField(text: $sync.text, isFocused: $focused, placeholder: sync.searchesYouTube ? String(localized: "Search YouTube") : String(localized: "Type here"),
                      onCommittedChange: { _ in sync.userEdited() },
                      onReturn: send)
             .frame(minHeight: 30)
