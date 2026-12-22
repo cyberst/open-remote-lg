@@ -5,9 +5,38 @@ No ads. No accounts. No analytics. No tracking. TV control stays on your home ne
 
 **[Download on the App Store](https://apps.apple.com/app/id6832146804)** · free, iOS 17+
 
-| Remote | Touchpad | Apps | Inputs |
-|---|---|---|---|
-| <img src="docs/screenshots/remote.jpg" width="200" alt="Remote screen with an LG Magic Remote"> | <img src="docs/screenshots/touchpad.jpg" width="200" alt="Touchpad screen"> | <img src="docs/screenshots/apps.jpg" width="200" alt="Apps grid"> | <img src="docs/screenshots/inputs.jpg" width="200" alt="Inputs list"> |
+## Screenshots
+
+<p>
+  <img src="docs/screenshots/remote.jpg" width="24%" alt="Magic Remote controls on iPhone">
+  <img src="docs/screenshots/picker.jpg" width="24%" alt="Remote layout picker on iPhone">
+  <img src="docs/screenshots/touchpad.jpg" width="24%" alt="Touchpad and scroll controls on iPhone">
+  <img src="docs/screenshots/apps.jpg" width="24%" alt="TV app launcher on iPhone">
+</p>
+<p>
+  <img src="docs/screenshots/inputs.jpg" width="24%" alt="TV input selector on iPhone">
+  <img src="docs/screenshots/keyboard.jpg" width="24%" alt="Keyboard for entering text on the TV on iPhone">
+  <img src="docs/screenshots/voice.jpg" width="24%" alt="Voice command to open an app on iPhone">
+  <img src="docs/screenshots/widget.jpg" width="24%" alt="Small and medium Home Screen widgets on iPhone">
+</p>
+
+<details>
+<summary>View iPad screenshots</summary>
+
+<p>
+  <img src="docs/screenshots/ipad/remote.jpg" width="24%" alt="Magic Remote controls on iPad">
+  <img src="docs/screenshots/ipad/picker.jpg" width="24%" alt="Remote layout picker on iPad">
+  <img src="docs/screenshots/ipad/touchpad.jpg" width="24%" alt="Touchpad and scroll controls on iPad">
+  <img src="docs/screenshots/ipad/apps.jpg" width="24%" alt="TV app launcher on iPad">
+</p>
+<p>
+  <img src="docs/screenshots/ipad/inputs.jpg" width="24%" alt="TV input selector on iPad">
+  <img src="docs/screenshots/ipad/keyboard.jpg" width="24%" alt="Keyboard for entering text on the TV on iPad">
+  <img src="docs/screenshots/ipad/voice.jpg" width="24%" alt="Voice command to open an app on iPad">
+  <img src="docs/screenshots/ipad/widget.jpg" width="24%" alt="Small and medium Home Screen widgets on iPad">
+</p>
+
+</details>
 
 ## Features
 
