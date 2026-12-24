@@ -12,10 +12,8 @@ struct ConnectView: View {
 
     let context: Context
     @Environment(TVSession.self) private var session
-    @State private var showIPEntry = false
-    @State private var ip = ""
-    @State private var probing = false
-    @State private var notFoundHost: String?
+    @State private var showingSettings = false
+    @State private var showingHelp = false
 
     private var isOnboarding: Bool { if case .onboarding = context { true } else { false } }
 
@@ -32,7 +30,9 @@ struct ConnectView: View {
                     }
                 }
                 discoveredCard
-                actions
+                Button("Can't find your TV?") { showingHelp = true }
+                    .font(.subheadline.weight(.semibold))
+                    .frame(minHeight: 44)
             }
             .padding(.horizontal, Theme.gutter)
             .padding(.vertical, 20)
@@ -44,23 +44,21 @@ struct ConnectView: View {
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { session.startDiscovery() }
         .onDisappear { session.stopDiscovery() }
-        .alert("Enter IP Address", isPresented: $showIPEntry) {
-            TextField("192.168.1.20", text: $ip)
-                .keyboardType(.numbersAndPunctuation)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-            Button("Connect") { Task { await probe() } }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("You'll find it on the TV under Settings ▸ Network (Wi‑Fi or wired connection ▸ Advanced).")
-        }
-        .alert("No TV Answered", isPresented: Binding(get: { notFoundHost != nil }, set: { if !$0 { notFoundHost = nil } })) {
-            Button("Try Anyway") {
-                if let host = notFoundHost { select(TVDevice(id: "host:\(host)", name: "LG TV", host: host)) }
+        .toolbar {
+            if isOnboarding {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Settings", systemImage: "gearshape") { showingSettings = true }
+                }
             }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("Nothing at \(notFoundHost ?? "") identified itself as an LG TV. Check the address and that the TV is on.")
+        }
+        .sheet(isPresented: $showingSettings) {
+            NavigationStack { SettingsView() }
+        }
+        .navigationDestination(isPresented: $showingHelp) {
+            TroubleshootingView { device in
+                showingHelp = false
+                select(device)
+            }
         }
     }
 
@@ -121,41 +119,6 @@ struct ConnectView: View {
         }
     }
 
-    private var actions: some View {
-        VStack(spacing: 10) {
-            actionButton(probing ? "Looking…" : "Enter IP Address", symbol: "number", busy: probing) {
-                ip = ""; showIPEntry = true
-            }
-            .disabled(probing)
-            NavigationLink {
-                TroubleshootingView()
-            } label: {
-                Text("Can't find your TV?")
-                    .font(.subheadline.weight(.semibold))
-                    .padding(.vertical, 8)
-            }
-        }
-    }
-
-    private func actionButton(_ title: String, symbol: String, busy: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 14) {
-                Image(systemName: symbol)
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(Theme.accent)
-                    .frame(width: 36)
-                Text(title).font(.body.weight(.semibold)).foregroundStyle(.primary)
-                Spacer()
-                if busy { ProgressView() } else {
-                    Image(systemName: "chevron.right").font(.footnote.weight(.bold)).foregroundStyle(.tertiary)
-                }
-            }
-            .padding(.horizontal, 14)
-        }
-        .buttonStyle(KeyStyle(shape: .rounded))
-        .frame(height: 58)
-    }
-
     // MARK: Building blocks
 
     private func card<Content: View>(title: String, trailing: AnyView?, @ViewBuilder content: () -> Content) -> some View {
@@ -206,13 +169,60 @@ struct ConnectView: View {
             onSelect(device)
         }
     }
+}
+
+/// Only offered from troubleshooting when there is a TV picker to receive the selection.
+struct ManualTVConnection: View {
+    let select: (TVDevice) -> Void
+    @Environment(TVSession.self) private var session
+    @State private var showIPEntry = false
+    @State private var ip = ""
+    @State private var probing = false
+    @State private var notFoundHost: String?
+
+    var body: some View {
+        Button {
+            ip = ""
+            showIPEntry = true
+        } label: {
+            HStack {
+                Label("Enter IP Address", systemImage: "number")
+                if probing { Spacer(); ProgressView() }
+            }
+        }
+        .disabled(probing)
+        .alert("Enter IP Address", isPresented: $showIPEntry) {
+            TextField("192.168.1.20", text: $ip)
+                .keyboardType(.numbersAndPunctuation)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+            Button("Connect") { probing = true }
+                .disabled(ip.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("You'll find it on the TV under Settings ▸ Network (Wi‑Fi or wired connection ▸ Advanced).")
+        }
+        .alert("No TV Answered", isPresented: Binding(get: { notFoundHost != nil }, set: { if !$0 { notFoundHost = nil } })) {
+            Button("Try Anyway") {
+                if let host = notFoundHost { select(TVDevice(id: "host:\(host)", name: "LG TV", host: host)) }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Nothing at \(notFoundHost ?? "") identified itself as an LG TV. Check the address and that the TV is on.")
+        }
+        .task(id: probing) {
+            guard probing else { return }
+            await probe()
+        }
+    }
 
     private func probe() async {
         let host = ip.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !host.isEmpty else { return }
-        probing = true
         defer { probing = false }
-        if let found = await session.probe(host: host) {
+        let found = await session.probe(host: host)
+        guard !Task.isCancelled else { return }
+        if let found {
             select(found)
         } else {
             notFoundHost = host

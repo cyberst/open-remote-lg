@@ -1,0 +1,75 @@
+{
+  "identifier": "a729f2b0-e6bf-4529-8937-3820aabacc38",
+  "nonRenewingSubscriptions": [],
+  "products": [
+    {
+      "displayPrice": "2.99",
+      "familyShareable": false,
+      "internalID": "1000000001",
+      "localizations": [
+        {
+          "description": "Support Open Remote with a badge and a thank-you note.",
+          "displayName": "Espresso",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "support.espresso",
+      "referenceName": "Espresso",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "4.99",
+      "familyShareable": false,
+      "internalID": "1000000002",
+      "localizations": [
+        {
+          "description": "Support Open Remote with a badge and a thank-you note.",
+          "displayName": "Cappuccino",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "support.cappuccino",
+      "referenceName": "Cappuccino",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "9.99",
+      "familyShareable": false,
+      "internalID": "1000000003",
+      "localizations": [
+        {
+          "description": "Support Open Remote with a badge and a thank-you note.",
+          "displayName": "Coffee & Cake",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "support.coffeeandcake",
+      "referenceName": "Coffee & Cake",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "19.99",
+      "familyShareable": false,
+      "internalID": "1000000004",
+      "localizations": [
+        {
+          "description": "Support Open Remote with a badge and a thank-you note.",
+          "displayName": "Breakfast on Me",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "support.breakfast",
+      "referenceName": "Breakfast on Me",
+      "type": "NonConsumable"
+    }
+  ],
+  "settings": {
+    "_locale": "en_US",
+    "_storefront": "NLD"
+  },
+  "subscriptionGroups": [],
+  "version": {
+    "major": 3,
+    "minor": 0
+  }
+}

@@ -1,6 +1,8 @@
 import SwiftUI
+import LGKit
 
 struct TroubleshootingView: View {
+    var onSelect: ((TVDevice) -> Void)? = nil
     @Environment(\.openURL) private var openURL
 
     private struct Tip: Identifiable {
@@ -19,8 +21,6 @@ struct TroubleshootingView: View {
             text: "On older TVs, turn on **LG Connect Apps** in the TV's network settings. Newer TVs have it on by default."),
         Tip(symbol: "bolt.horizontal", title: "Turning the TV on from the app",
             text: "Enable **Mobile TV On** (also called **Turn on via Wi‑Fi**) in the TV's General or Connection settings. Some TVs only wake when connected by cable or with Quick Start enabled."),
-        Tip(symbol: "number", title: "Connect by IP address",
-            text: "If the TV still doesn't show up, look up its IP address in the TV's network settings and use **Enter IP Address**."),
         Tip(symbol: "checkmark.shield", title: "Pairing prompt",
             text: "The first time you connect, the TV asks to allow Open Remote. If you declined by accident, connect again and choose **Accept**."),
     ]
@@ -57,6 +57,32 @@ struct TroubleshootingView: View {
                     .padding(.top, 4)
                 }
                 .padding(.vertical, 6)
+            }
+            if let onSelect {
+                Section {
+                    ManualTVConnection(select: onSelect)
+                } header: {
+                    Text("Advanced")
+                } footer: {
+                    Text("If your TV still doesn’t appear, you can connect using the IP address in its network settings.")
+                }
+            }
+            Section {
+                NavigationLink {
+                    SupportView(store: .shared)
+                } label: {
+                    if let since = SupportManager.shared.history.since {
+                        SupporterBadge(since: since)
+                    } else {
+                        Text("Support Purchases")
+                    }
+                }
+            } header: {
+                Text("App Store")
+            } footer: {
+                if SupportManager.shared.history.since == nil {
+                    Text("You can restore your supporter badge without connecting a TV.")
+                }
             }
         }
         .navigationTitle("Can't Find Your TV?")

@@ -331,7 +331,7 @@
 				CLANG_ENABLE_MODULES = YES;
 				CLANG_ENABLE_OBJC_ARC = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 8;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
@@ -343,7 +343,7 @@
 				);
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 1.1;
+				MARKETING_VERSION = 1.2;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = iphoneos;
@@ -361,14 +361,14 @@
 				CLANG_ENABLE_MODULES = YES;
 				CLANG_ENABLE_OBJC_ARC = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 8;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 1.1;
+				MARKETING_VERSION = 1.2;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				SDKROOT = iphoneos;
 				SWIFT_COMPILATION_MODE = wholemodule;
@@ -390,7 +390,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = "Remote for LG";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
-				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Open Remote connects directly to your LG TV on your Wi‑Fi network. Nothing leaves your home network.";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Open Remote uses your local network to discover and control your LG TV and stream photos and videos directly to it.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "The microphone is used only while you give a voice command, to turn it into a TV action.";
 				INFOPLIST_KEY_NSMotionUsageDescription = "Air Mouse uses your device's motion sensors to move the pointer on your TV.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Choose photos and videos to show on your TV. They are streamed directly over your Wi‑Fi and never uploaded anywhere.";
@@ -428,7 +428,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = "Remote for LG";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
-				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Open Remote connects directly to your LG TV on your Wi‑Fi network. Nothing leaves your home network.";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Open Remote uses your local network to discover and control your LG TV and stream photos and videos directly to it.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "The microphone is used only while you give a voice command, to turn it into a TV action.";
 				INFOPLIST_KEY_NSMotionUsageDescription = "Air Mouse uses your device's motion sensors to move the pointer on your TV.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Choose photos and videos to show on your TV. They are streamed directly over your Wi‑Fi and never uploaded anywhere.";

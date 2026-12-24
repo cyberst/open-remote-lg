@@ -19,8 +19,8 @@ Need help, found a bug, or have an idea? Open an issue:
 **My TV doesn't appear in the list.**
 - Allow **Local Network** access: iOS Settings → Privacy & Security → Local Network →
   Open Remote.
-- Check both devices are on the same network, then pull to refresh the list.
-- Add the TV manually by its IP address (TV: Settings → Network → Wi‑Fi/Wired connection →
+- Check both devices are on the same network, then tap **Search Again**.
+- Tap **Can’t find your TV? → Advanced → Enter IP Address** to add the TV manually (TV: Settings → Network → Wi‑Fi/Wired connection →
   Advanced settings).
 - Restart the TV (unplug it for 30 seconds) and your router if discovery still fails.
 

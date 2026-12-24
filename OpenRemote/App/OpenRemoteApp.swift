@@ -7,6 +7,7 @@ struct OpenRemoteApp: App {
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
+        _ = SupportManager.shared
         let session = TVSession.live()
         LaunchOptions.current.apply(to: session)
         _session = State(initialValue: session)

@@ -1,6 +1,6 @@
 # Privacy Policy — Open Remote for LG TV
 
-_Last updated: 18 December 2026_
+_Last updated: 24 December 2026_
 
 Open Remote for LG TV ("Open Remote", "the app") is a free, open-source remote control for
 LG webOS smart TVs, made by independent contributors. This policy explains what the app
@@ -9,6 +9,7 @@ does with information. The short version:
 > **Open Remote collects no data.** There are no accounts, no analytics, no advertising,
 > no tracking and no servers of ours. TV control and media streaming stay on your local network.
 > Voice recognition uses Apple's speech service when on-device recognition is unavailable.
+> Apple handles optional support purchases through the App Store.
 
 ## What the app does not do
 
@@ -31,9 +32,9 @@ Open Remote connects directly to devices on your local network for TV features:
   that file from your device to the TV over your local network for as long as it plays.
   Nothing is uploaded to the internet.
 
-The app does not contact any internet server operated by us. Apple's Speech framework may
-connect to Apple's servers for voice recognition when on-device recognition is unavailable,
-as described below.
+TV control and media streaming use your local network. The app may connect to Apple for
+speech recognition, App Store pricing, purchases, restoration and reviews. The developers
+do not operate a server to process TV commands or purchases.
 
 ## Information stored on your device
 
@@ -53,6 +54,14 @@ remove a TV in the app's TV list, which deletes its pairing key. Deleting the ap
 its saved TVs and settings. Your device's own encrypted backups may include this data, as
 with any app.
 
+## Optional support purchases
+
+Apple processes payments through the App Store. Open Remote uses StoreKit to check
+verified purchases and their original dates on your device, display your supporter
+badge and thank-you notes, and restore them after a reinstall. The app does not receive
+your payment details or send purchase records to us. Apple manages purchase history
+under [Apple’s Privacy Policy](https://www.apple.com/legal/privacy/).
+
 ## App Store ratings and reviews
 
 Review reminder data stays on your device. The app uses Apple's StoreKit framework to
@@ -67,7 +76,7 @@ The app only asks for a permission when you use the feature that needs it:
 
 | Permission | Used for |
 |---|---|
-| Local Network | Finding and controlling TVs on your network |
+| Local Network | Finding and controlling TVs and streaming photos and videos to them |
 | Microphone & Speech Recognition | Only while you give a voice command, to turn it into a TV action |
 | Motion | Only in Air Mouse mode, to move the TV's pointer |
 | Photos | Only to show photos or videos you choose on your TV |

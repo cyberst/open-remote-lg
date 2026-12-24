@@ -34,46 +34,60 @@ struct SettingsView: View {
 
             PointerSettingsSection()
 
-            Section {
-                Button {
-                    Haptics.press()
-                    // The label follows `observeScreenOff()`, which updates once the TV accepts the command.
-                    if screenIsOff {
-                        session.send { try await $0.screenOn() }
-                    } else {
-                        session.send { try await $0.screenOff() }
+            if session.hasSetup {
+                Section {
+                    Button {
+                        Haptics.press()
+                        // The label follows `observeScreenOff()`, which updates once the TV accepts the command.
+                        if screenIsOff {
+                            session.send { try await $0.screenOn() }
+                        } else {
+                            session.send { try await $0.screenOff() }
+                        }
+                    } label: {
+                        Label {
+                            Text(screenIsOff ? "Screen On" : "Screen Off")
+                        } icon: {
+                            Image(systemName: screenIsOff ? "tv" : "rectangle.slash").foregroundStyle(Theme.accent)
+                        }
                     }
-                } label: {
-                    Label {
-                        Text(screenIsOff ? "Screen On" : "Screen Off")
-                    } icon: {
-                        Image(systemName: screenIsOff ? "tv" : "rectangle.slash").foregroundStyle(Theme.accent)
+                    .tint(.primary)
+                    .contentTransition(.symbolEffect(.replace))
+                    .task(id: session.observationKey) {
+                        screenIsOff = false
+                        guard let tv = session.tv else { return }
+                        for await off in tv.observeScreenOff() { screenIsOff = off }
                     }
+                    NavigationLink {
+                        SleepTimerView()
+                    } label: {
+                        Label("Sleep Timer", systemImage: "moon.zzz")
+                    }
+                } header: {
+                    Text(session.current?.name ?? "TV")
+                } footer: {
+                    Text(screenIsOff
+                         ? "The picture is off and the sound keeps playing. Tap Screen On, or press any key on the remote, to bring it back."
+                         : "Screen Off keeps the sound playing. Press any key on the remote to turn the picture back on.")
                 }
-                .tint(.primary)
-                .contentTransition(.symbolEffect(.replace))
-                .task(id: session.observationKey) {
-                    screenIsOff = false
-                    guard let tv = session.tv else { return }
-                    for await off in tv.observeScreenOff() { screenIsOff = off }
-                }
-                NavigationLink {
-                    SleepTimerView()
-                } label: {
-                    Label("Sleep Timer", systemImage: "moon.zzz")
-                }
-            } header: {
-                Text(session.current?.name ?? "TV")
-            } footer: {
-                Text(screenIsOff
-                     ? "The picture is off and the sound keeps playing. Tap Screen On, or press any key on the remote, to bring it back."
-                     : "Screen Off keeps the sound playing. Press any key on the remote to turn the picture back on.")
             }
 
-            tvsSection
+            if session.hasSetup || !session.devices.isEmpty { tvsSection }
 
             Section {
                 LabeledContent("Version", value: version)
+                NavigationLink {
+                    SupportView(store: .shared)
+                } label: {
+                    if let since = SupportManager.shared.history.since {
+                        SupporterBadge(since: since)
+                    } else {
+                        LabeledContent("Buy Me a Coffee") {
+                            Image(systemName: "cup.and.saucer").accessibilityHidden(true)
+                        }
+                        .foregroundStyle(.primary)
+                    }
+                }
                 Link(destination: Self.reviewURL) {
                     LabeledContent("Rate Us") { Image(systemName: "star") }
                 }
@@ -208,9 +222,17 @@ struct PrivacyView: View {
                 Text("Casting")
             }
             Section {
+                Text("Apple processes optional support purchases. Open Remote checks purchases and dates on this device to show your supporter badge.")
                 Text("Review reminders are scheduled entirely on this device. No usage information is sent to us. Apple handles any rating or review you choose to submit.")
             } header: {
-                Text("App Store Reviews")
+                Text("App Store Purchases and Reviews")
+            }
+            Section {
+                Link(destination: URL(string: "https://lgremote.larchy.app/privacy")!) {
+                    LabeledContent("Full Privacy Policy") {
+                        Image(systemName: "arrow.up.right.square")
+                    }
+                }
             }
         }
         .font(.subheadline)

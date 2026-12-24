@@ -5,6 +5,13 @@ No ads. No accounts. No analytics. No tracking. TV control stays on your home ne
 
 **[Download on the App Store](https://apps.apple.com/app/id6832146804)** · free, iOS 17+
 
+## Supporting development
+
+In Settings → About → Buy Me a Coffee, you can make a one-time purchase to support
+development. Each treat comes with a supporter badge and its own thank-you note.
+All remote features are free. See the [StoreKit testing guide](docs/support-purchases.md)
+to try simulated purchases in Xcode.
+
 ## Screenshots
 
 <p>

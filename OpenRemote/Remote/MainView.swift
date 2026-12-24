@@ -73,6 +73,10 @@ struct MainView: View {
     /// A dismissed panel is a natural pause; don't interrupt setup, launch, pairing, or a wake attempt.
     private func scheduleReviewIfEligible() {
         reviewTask?.cancel()
+        if SupportManager.shared.skipNextReview {
+            SupportManager.shared.skipNextReview = false
+            return
+        }
         let version = ReviewPromptPolicy.appVersion
         guard reviewPolicy.isEligible(version: version) else { return }
         reviewTask = Task { @MainActor in
